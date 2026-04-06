@@ -1,0 +1,51 @@
+/* 林业 / 种质主题：主色、圆角、阴影、排版 */
+:root {
+  --poplar-primary: #2e7d32;
+  --poplar-primary-light: #4caf50;
+  --poplar-primary-dark: #1b5e20;
+  --poplar-bg: #f0f7f1;
+  --poplar-surface: #ffffff;
+  --poplar-text: #1e293b;
+  --poplar-muted: #64748b;
+  --poplar-sidebar: linear-gradient(180deg, #1b5e20 0%, #2e7d32 55%, #388e3c 100%);
+  --poplar-radius: 12px;
+  --poplar-shadow: 0 4px 24px rgba(46, 125, 50, 0.12);
+}
+
+html, body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--poplar-text);
+  background: var(--poplar-bg);
+}
+
+/* Element Plus 主色覆盖 */
+.el-button--primary {
+  --el-button-bg-color: var(--poplar-primary);
+  --el-button-border-color: var(--poplar-primary);
+  --el-button-hover-bg-color: var(--poplar-primary-light);
+  --el-button-hover-border-color: var(--poplar-primary-light);
+}
+
+.el-menu-item.is-active {
+  background: rgba(255, 255, 255, 0.15) !important;
+  border-radius: 8px;
+  margin: 4px 8px;
+  width: auto !important;
+}
+
+.el-card {
+  border-radius: var(--poplar-radius);
+  border: 1px solid rgba(46, 125, 50, 0.12);
+  box-shadow: var(--poplar-shadow) !important;
+}
+
+.el-table {
+  --el-table-border-color: rgba(46, 125, 50, 0.1);
+  border-radius: var(--poplar-radius);
+  overflow: hidden;
+}
+
+.el-page-header__title {
+  color: var(--poplar-primary);
+  font-weight: 600;
+}

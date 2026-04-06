@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poplar.germplasm.mapper.GermplasmMapper">
+    <resultMap id="BaseMap" type="com.poplar.germplasm.entity.Germplasm">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="latin_name" property="latinName"/>
+        <result column="section" property="section"/>
+        <result column="classification" property="classification"/>
+        <result column="clone_type" property="cloneType"/>
+        <result column="origin" property="origin"/>
+        <result column="collect_date" property="collectDate"/>
+        <result column="location" property="location"/>
+        <result column="storage_status" property="storageStatus"/>
+        <result column="father_id" property="fatherId"/>
+        <result column="mother_id" property="motherId"/>
+        <result column="hybrid_combination" property="hybridCombination"/>
+        <result column="chromosome_info" property="chromosomeInfo"/>
+        <result column="description" property="description"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="cols">
+        id, code, name, latin_name, section, classification, clone_type, origin, collect_date, location,
+        storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description, create_by, create_time, update_time
+    </sql>
+
+    <select id="findById" resultMap="BaseMap">
+        SELECT <include refid="cols"/> FROM germplasm WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultMap="BaseMap">
+        SELECT <include refid="cols"/> FROM germplasm WHERE code = #{code}
+    </select>
+
+    <select id="selectPage" resultMap="BaseMap">
+        SELECT <include refid="cols"/> FROM germplasm
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%')
+                OR latin_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="section != null and section != ''">
+                AND section = #{section}
+            </if>
+            <if test="origin != null and origin != ''">
+                AND origin LIKE CONCAT('%', #{origin}, '%')
+            </if>
+        </where>
+        ORDER BY update_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO germplasm (code, name, latin_name, section, classification, clone_type, origin, collect_date, location,
+            storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description, create_by)
+        VALUES (#{code}, #{name}, #{latinName}, #{section}, #{classification}, #{cloneType}, #{origin}, #{collectDate},
+            #{location}, #{storageStatus}, #{fatherId}, #{motherId}, #{hybridCombination}, #{chromosomeInfo}, #{description}, #{createBy})
+    </insert>
+
+    <update id="update">
+        UPDATE germplasm
+        SET code = #{code}, name = #{name}, latin_name = #{latinName}, section = #{section},
+            classification = #{classification}, clone_type = #{cloneType}, origin = #{origin}, collect_date = #{collectDate},
+            location = #{location}, storage_status = #{storageStatus}, father_id = #{fatherId}, mother_id = #{motherId},
+            hybrid_combination = #{hybridCombination}, chromosome_info = #{chromosomeInfo}, description = #{description}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM germplasm WHERE id = #{id}
+    </delete>
+
+    <select id="selectAllIds" resultMap="BaseMap">
+        SELECT id, code, name FROM germplasm
+    </select>
+
+    <select id="selectAncestors" resultMap="BaseMap">
+        WITH RECURSIVE anc AS (
+            SELECT <include refid="cols"/> FROM germplasm WHERE id = #{id}
+            UNION ALL
+            SELECT p.id, p.code, p.name, p.latin_name, p.section, p.classification, p.clone_type, p.origin, p.collect_date, p.location,
+                   p.storage_status, p.father_id, p.mother_id, p.hybrid_combination, p.chromosome_info, p.description, p.create_by, p.create_time, p.update_time
+            FROM germplasm p
+            INNER JOIN anc a ON p.id = a.father_id OR p.id = a.mother_id
+        )
+        SELECT DISTINCT * FROM anc
+    </select>
+
+    <select id="selectDescendants" resultMap="BaseMap">
+        WITH RECURSIVE des AS (
+            SELECT <include refid="cols"/> FROM germplasm WHERE id = #{id}
+            UNION ALL
+            SELECT g.id, g.code, g.name, g.latin_name, g.section, g.classification, g.clone_type, g.origin, g.collect_date, g.location,
+                   g.storage_status, g.father_id, g.mother_id, g.hybrid_combination, g.chromosome_info, g.description, g.create_by, g.create_time, g.update_time
+            FROM germplasm g
+            INNER JOIN des d ON g.father_id = d.id OR g.mother_id = d.id
+        )
+        SELECT DISTINCT * FROM des
+    </select>
+
+    <select id="selectByFatherOrMother" resultMap="BaseMap">
+        SELECT <include refid="cols"/> FROM germplasm WHERE father_id = #{pid} OR mother_id = #{pid}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM germplasm
+    </select>
+
+    <select id="countMatchText" resultType="long">
+        SELECT COUNT(*) FROM germplasm
+        WHERE name LIKE CONCAT('%', #{term}, '%')
+           OR description LIKE CONCAT('%', #{term}, '%')
+           OR origin LIKE CONCAT('%', #{term}, '%')
+           OR section LIKE CONCAT('%', #{term}, '%')
+    </select>
+</mapper>

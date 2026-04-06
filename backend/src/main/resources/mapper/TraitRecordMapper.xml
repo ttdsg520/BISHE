@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poplar.germplasm.mapper.TraitRecordMapper">
+    <resultMap id="BaseMap" type="com.poplar.germplasm.entity.TraitRecord">
+        <id column="id" property="id"/>
+        <result column="germplasm_id" property="germplasmId"/>
+        <result column="observation_year" property="observationYear"/>
+        <result column="trait_type" property="traitType"/>
+        <result column="trait_value" property="traitValue"/>
+        <result column="trait_unit" property="traitUnit"/>
+        <result column="recorder" property="recorder"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="findByGermplasmId" resultMap="BaseMap">
+        SELECT * FROM trait_record WHERE germplasm_id = #{germplasmId} ORDER BY observation_year, trait_type
+    </select>
+
+    <select id="findCurve" resultMap="BaseMap">
+        SELECT * FROM trait_record
+        WHERE germplasm_id = #{germplasmId} AND trait_type = #{traitType}
+        <if test="startYear != null">AND observation_year &gt;= #{startYear}</if>
+        <if test="endYear != null">AND observation_year &lt;= #{endYear}</if>
+        ORDER BY observation_year
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO trait_record (germplasm_id, observation_year, trait_type, trait_value, trait_unit, recorder, remark)
+        VALUES (#{germplasmId}, #{observationYear}, #{traitType}, #{traitValue}, #{traitUnit}, #{recorder}, #{remark})
+    </insert>
+
+    <update id="update">
+        UPDATE trait_record SET
+            observation_year = #{observationYear}, trait_type = #{traitType}, trait_value = #{traitValue},
+            trait_unit = #{traitUnit}, recorder = #{recorder}, remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM trait_record WHERE id = #{id}</delete>
+    <delete id="deleteByGermplasmId">DELETE FROM trait_record WHERE germplasm_id = #{germplasmId}</delete>
+</mapper>

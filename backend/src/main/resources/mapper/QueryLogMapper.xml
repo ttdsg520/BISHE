@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poplar.germplasm.mapper.QueryLogMapper">
+    <insert id="insert">
+        INSERT INTO query_log (query_keyword, user_id) VALUES (#{queryKeyword}, #{userId})
+    </insert>
+
+    <!-- 历史查询词频次，用于共现得分近似 -->
+    <select id="countCooccurrence" resultType="map">
+        SELECT query_keyword AS term, COUNT(*) AS cnt
+        FROM query_log
+        WHERE query_keyword IS NOT NULL AND query_keyword != ''
+        GROUP BY query_keyword
+        ORDER BY cnt DESC
+        LIMIT 50
+    </select>
+</mapper>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poplar.germplasm.mapper.TagMapper">
+    <resultMap id="BaseMap" type="com.poplar.germplasm.entity.Tag">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="dimension" property="dimension"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="selectAll" resultMap="BaseMap">SELECT * FROM tag ORDER BY dimension, name</select>
+    <select id="findById" resultMap="BaseMap">SELECT * FROM tag WHERE id = #{id}</select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tag (name, dimension) VALUES (#{name}, #{dimension})
+    </insert>
+
+    <delete id="deleteById">DELETE FROM tag WHERE id = #{id}</delete>
+
+    <select id="selectByGermplasmId" resultMap="BaseMap">
+        SELECT t.* FROM tag t
+        INNER JOIN germplasm_tag gt ON gt.tag_id = t.id
+        WHERE gt.germplasm_id = #{germplasmId}
+    </select>
+</mapper>

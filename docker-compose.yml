@@ -1,0 +1,20 @@
+# 可选：本机未单独安装 MySQL/Redis 时，用 Docker 一键启动依赖（需已安装 Docker Desktop）
+# 用法：在项目根目录执行  docker compose up -d
+# 注意：若本机 3306 已被你的 MySQL 占用，请改下方 ports 或停掉本机 MySQL 服务，避免冲突。
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: poplar-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "221002814"
+      MYSQL_DATABASE: poplar_germplasm
+    ports:
+      - "3306:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  redis:
+    image: redis:7-alpine
+    container_name: poplar-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"

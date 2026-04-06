@@ -1,0 +1,70 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: poplar-germplasm-system
+  # 合并本机配置（application-local.yml），不存在则忽略
+  config:
+    import: optional:classpath:application-local.yml
+  # 首次启动：若库不存在则由 JDBC 创建；建表脚本见 db/schema-tables.sql
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:db/schema-tables.sql
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # createDatabaseIfNotExist=true：无库时自动创建 poplar_germplasm
+    url: jdbc:mysql://localhost:3306/poplar_germplasm?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    # 优先在 application-local.yml 中配置；也可用环境变量 MYSQL_PASSWORD 覆盖
+    password: ${MYSQL_PASSWORD:root}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.poplar.germplasm.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    default-enum-type-handler: org.apache.ibatis.type.EnumOrdinalTypeHandler
+
+pagehelper:
+  helper-dialect: mysql
+  reasonable: true
+
+# JWT
+jwt:
+  secret: PoplarGermplasmSecretKeyForJwtTokenMustBeLongEnough256bit!!
+  expiration-ms: 604800000
+
+# 智能推荐：标签维度默认权重 wk（可被 rule_config 表覆盖）
+recommend:
+  weights:
+    TAXONOMY: 0.30
+    GEO: 0.20
+    TRAIT: 0.25
+    RELATION: 0.25
+
+# 查询联想：Score(t) = alpha * TF-IDF + beta * Cooccurrence
+search:
+  suggest:
+    alpha: 0.6
+    beta: 0.4
+
+# OpenAPI：文档 /v3/api-docs ，界面默认 /swagger-ui/index.html
+springdoc:
+  swagger-ui:
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+logging:
+  level:
+    com.poplar.germplasm.mapper: debug
