@@ -16,6 +16,17 @@ public interface GermplasmMapper {
                                @Param("section") String section,
                                @Param("origin") String origin);
 
+    List<Germplasm> selectAdvanced(@Param("keyword") String keyword,
+                                   @Param("section") String section,
+                                   @Param("origin") String origin,
+                                   @Param("observationYear") Integer observationYear,
+                                   @Param("dbhMin") Double dbhMin,
+                                   @Param("dbhMax") Double dbhMax,
+                                   @Param("heightMin") Double heightMin,
+                                   @Param("heightMax") Double heightMax,
+                                   @Param("disease") String disease,
+                                   @Param("cold") String cold);
+
     int insert(Germplasm g);
 
     int update(Germplasm g);

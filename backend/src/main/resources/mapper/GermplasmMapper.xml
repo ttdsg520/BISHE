@@ -18,14 +18,25 @@
         <result column="hybrid_combination" property="hybridCombination"/>
         <result column="chromosome_info" property="chromosomeInfo"/>
         <result column="description" property="description"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="cold_resistance" property="coldResistance"/>
+        <result column="disease_resistance" property="diseaseResistance"/>
+        <result column="crown_width" property="crownWidth"/>
+        <result column="volume" property="volume"/>
         <result column="create_by" property="createBy"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
+        <result column="observation_year" property="observationYear"/>
+        <result column="dbh" property="dbh"/>
+        <result column="height" property="height"/>
+        <result column="disease" property="disease"/>
+        <result column="cold" property="cold"/>
     </resultMap>
 
     <sql id="cols">
         id, code, name, latin_name, section, classification, clone_type, origin, collect_date, location,
-        storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description, create_by, create_time, update_time
+        storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description,
+        image_url, cold_resistance, disease_resistance, crown_width, volume, create_by, create_time, update_time
     </sql>
 
     <select id="findById" resultMap="BaseMap">
@@ -53,11 +64,72 @@
         ORDER BY update_time DESC
     </select>
 
+    <select id="selectAdvanced" resultMap="BaseMap">
+        SELECT g.*,
+               (SELECT tr.observation_year FROM trait_record tr WHERE tr.germplasm_id = g.id ORDER BY tr.observation_year DESC LIMIT 1) AS observation_year,
+               (SELECT tr.trait_value FROM trait_record tr WHERE tr.germplasm_id = g.id AND tr.trait_type IN ('DBH','DIAMETER') ORDER BY tr.observation_year DESC LIMIT 1) AS dbh,
+               (SELECT tr.trait_value FROM trait_record tr WHERE tr.germplasm_id = g.id AND tr.trait_type = 'HEIGHT' ORDER BY tr.observation_year DESC LIMIT 1) AS height,
+               g.disease_resistance AS disease,
+               g.cold_resistance AS cold
+        FROM germplasm g
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (g.name LIKE CONCAT('%', #{keyword}, '%') OR g.code LIKE CONCAT('%', #{keyword}, '%')
+                OR g.latin_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="section != null and section != ''">
+                AND g.section = #{section}
+            </if>
+            <if test="origin != null and origin != ''">
+                AND g.origin LIKE CONCAT('%', #{origin}, '%')
+            </if>
+            <if test="observationYear != null">
+                AND EXISTS (
+                    SELECT 1 FROM trait_record tr
+                    WHERE tr.germplasm_id = g.id AND tr.observation_year = #{observationYear}
+                )
+            </if>
+            <if test="dbhMin != null">
+                AND EXISTS (
+                    SELECT 1 FROM trait_record tr
+                    WHERE tr.germplasm_id = g.id AND tr.trait_type IN ('DBH','DIAMETER') AND tr.trait_value &gt;= #{dbhMin}
+                )
+            </if>
+            <if test="dbhMax != null">
+                AND EXISTS (
+                    SELECT 1 FROM trait_record tr
+                    WHERE tr.germplasm_id = g.id AND tr.trait_type IN ('DBH','DIAMETER') AND tr.trait_value &lt;= #{dbhMax}
+                )
+            </if>
+            <if test="heightMin != null">
+                AND EXISTS (
+                    SELECT 1 FROM trait_record tr
+                    WHERE tr.germplasm_id = g.id AND tr.trait_type = 'HEIGHT' AND tr.trait_value &gt;= #{heightMin}
+                )
+            </if>
+            <if test="heightMax != null">
+                AND EXISTS (
+                    SELECT 1 FROM trait_record tr
+                    WHERE tr.germplasm_id = g.id AND tr.trait_type = 'HEIGHT' AND tr.trait_value &lt;= #{heightMax}
+                )
+            </if>
+            <if test="disease != null and disease != ''">
+                AND g.disease_resistance = #{disease}
+            </if>
+            <if test="cold != null and cold != ''">
+                AND g.cold_resistance = #{cold}
+            </if>
+        </where>
+        ORDER BY g.update_time DESC
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO germplasm (code, name, latin_name, section, classification, clone_type, origin, collect_date, location,
-            storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description, create_by)
+            storage_status, father_id, mother_id, hybrid_combination, chromosome_info, description,
+            image_url, cold_resistance, disease_resistance, crown_width, volume, create_by)
         VALUES (#{code}, #{name}, #{latinName}, #{section}, #{classification}, #{cloneType}, #{origin}, #{collectDate},
-            #{location}, #{storageStatus}, #{fatherId}, #{motherId}, #{hybridCombination}, #{chromosomeInfo}, #{description}, #{createBy})
+            #{location}, #{storageStatus}, #{fatherId}, #{motherId}, #{hybridCombination}, #{chromosomeInfo}, #{description},
+            #{imageUrl}, #{coldResistance}, #{diseaseResistance}, #{crownWidth}, #{volume}, #{createBy})
     </insert>
 
     <update id="update">
@@ -65,7 +137,9 @@
         SET code = #{code}, name = #{name}, latin_name = #{latinName}, section = #{section},
             classification = #{classification}, clone_type = #{cloneType}, origin = #{origin}, collect_date = #{collectDate},
             location = #{location}, storage_status = #{storageStatus}, father_id = #{fatherId}, mother_id = #{motherId},
-            hybrid_combination = #{hybridCombination}, chromosome_info = #{chromosomeInfo}, description = #{description}
+            hybrid_combination = #{hybridCombination}, chromosome_info = #{chromosomeInfo}, description = #{description},
+            image_url = #{imageUrl}, cold_resistance = #{coldResistance}, disease_resistance = #{diseaseResistance},
+            crown_width = #{crownWidth}, volume = #{volume}
         WHERE id = #{id}
     </update>
 
@@ -77,13 +151,12 @@
         SELECT id, code, name FROM germplasm
     </select>
 
+    <!-- 使用 g.* / p.* 保证 UNION 两侧列集合与顺序完全一致，避免「列数不一致」错误 -->
     <select id="selectAncestors" resultMap="BaseMap">
         WITH RECURSIVE anc AS (
-            SELECT <include refid="cols"/> FROM germplasm WHERE id = #{id}
+            SELECT g.* FROM germplasm g WHERE g.id = #{id}
             UNION ALL
-            SELECT p.id, p.code, p.name, p.latin_name, p.section, p.classification, p.clone_type, p.origin, p.collect_date, p.location,
-                   p.storage_status, p.father_id, p.mother_id, p.hybrid_combination, p.chromosome_info, p.description, p.create_by, p.create_time, p.update_time
-            FROM germplasm p
+            SELECT p.* FROM germplasm p
             INNER JOIN anc a ON p.id = a.father_id OR p.id = a.mother_id
         )
         SELECT DISTINCT * FROM anc
@@ -91,12 +164,10 @@
 
     <select id="selectDescendants" resultMap="BaseMap">
         WITH RECURSIVE des AS (
-            SELECT <include refid="cols"/> FROM germplasm WHERE id = #{id}
+            SELECT g.* FROM germplasm g WHERE g.id = #{id}
             UNION ALL
-            SELECT g.id, g.code, g.name, g.latin_name, g.section, g.classification, g.clone_type, g.origin, g.collect_date, g.location,
-                   g.storage_status, g.father_id, g.mother_id, g.hybrid_combination, g.chromosome_info, g.description, g.create_by, g.create_time, g.update_time
-            FROM germplasm g
-            INNER JOIN des d ON g.father_id = d.id OR g.mother_id = d.id
+            SELECT c.* FROM germplasm c
+            INNER JOIN des d ON c.father_id = d.id OR c.mother_id = d.id
         )
         SELECT DISTINCT * FROM des
     </select>
@@ -115,5 +186,7 @@
            OR description LIKE CONCAT('%', #{term}, '%')
            OR origin LIKE CONCAT('%', #{term}, '%')
            OR section LIKE CONCAT('%', #{term}, '%')
+           OR cold_resistance LIKE CONCAT('%', #{term}, '%')
+           OR disease_resistance LIKE CONCAT('%', #{term}, '%')
     </select>
 </mapper>

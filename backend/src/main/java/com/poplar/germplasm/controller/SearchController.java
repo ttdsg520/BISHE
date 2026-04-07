@@ -26,9 +26,13 @@ public class SearchController {
                                                           @RequestParam(defaultValue = "8") int limit) {
         queryLogService.log(keyword, null);
         List<QuerySuggestionService.SuggestItem> items = querySuggestionService.suggest(keyword, limit);
-        List<Map<String, Object>> out = items.stream()
-                .map(s -> Map.<String, Object>of("word", s.word(), "score", s.score()))
-                .collect(Collectors.toList());
+        List<Map<String, Object>> out = items.stream().map(s -> {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("word", s.word());
+            m.put("score", s.score());
+            m.put("source", s.source());
+            return m;
+        }).collect(Collectors.toList());
         return ApiResponse.ok(out);
     }
 }

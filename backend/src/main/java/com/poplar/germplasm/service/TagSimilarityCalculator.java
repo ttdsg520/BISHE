@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 /**
  * 论文公式：S(Ri,Rj) = Σ wk × match(Tik, Tjk)
  * match 采用各维度标签集合的 Jaccard 相似度；RELATION 维度若无标签则回退为亲本 ID 匹配。
+ * 另对同属、同来源地、抗性一致等给予小幅加分，避免无标签时相似度恒为 0。
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +32,25 @@ public class TagSimilarityCalculator {
             double m = matchDimension(dim, a, b);
             sum += w * m;
         }
-        return sum;
+        double bonus = phenotypeAndGeoBonus(a, b);
+        return Math.min(1.0, sum + bonus);
+    }
+
+    private double phenotypeAndGeoBonus(Germplasm a, Germplasm b) {
+        double bonus = 0;
+        if (a.getSection() != null && a.getSection().equals(b.getSection())) {
+            bonus += 0.10;
+        }
+        if (a.getOrigin() != null && b.getOrigin() != null && a.getOrigin().equals(b.getOrigin())) {
+            bonus += 0.06;
+        }
+        if (a.getColdResistance() != null && a.getColdResistance().equals(b.getColdResistance())) {
+            bonus += 0.05;
+        }
+        if (a.getDiseaseResistance() != null && a.getDiseaseResistance().equals(b.getDiseaseResistance())) {
+            bonus += 0.05;
+        }
+        return Math.min(0.22, bonus);
     }
 
     private double matchDimension(RuleConfigService.Dimension dim, Germplasm a, Germplasm b) {
@@ -48,9 +67,6 @@ public class TagSimilarityCalculator {
         return jaccard(sa, sb);
     }
 
-    /**
-     * 亲本关系：共有父本或母本计分；Jaccard 作为补充（若打了 RELATION 标签）
-     */
     private double relationMatch(Germplasm a, Germplasm b) {
         double parentScore = 0;
         if (a.getFatherId() != null && a.getFatherId().equals(b.getFatherId())) {
@@ -112,6 +128,12 @@ public class TagSimilarityCalculator {
         if (source.getSection() != null && source.getSection().equals(target.getSection())) {
             sb.append("同属").append(source.getSection()).append(";");
         }
-        return sb.length() > 0 ? sb.toString() : "综合标签与谱系相似";
+        if (source.getColdResistance() != null && source.getColdResistance().equals(target.getColdResistance())) {
+            sb.append("抗寒性一致;");
+        }
+        if (source.getDiseaseResistance() != null && source.getDiseaseResistance().equals(target.getDiseaseResistance())) {
+            sb.append("抗病性一致;");
+        }
+        return sb.length() > 0 ? sb.toString() : "综合标签、谱系与抗性相似";
     }
 }

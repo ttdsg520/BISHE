@@ -1,13 +1,13 @@
 package com.poplar.germplasm.config;
 
 import com.poplar.germplasm.entity.Germplasm;
+import com.poplar.germplasm.entity.SysUser;
 import com.poplar.germplasm.entity.Tag;
+import com.poplar.germplasm.entity.TraitRecord;
 import com.poplar.germplasm.mapper.GermplasmMapper;
+import com.poplar.germplasm.mapper.GermplasmTagMapper;
 import com.poplar.germplasm.mapper.SysUserMapper;
 import com.poplar.germplasm.mapper.TagMapper;
-import com.poplar.germplasm.mapper.GermplasmTagMapper;
-import com.poplar.germplasm.entity.SysUser;
-import com.poplar.germplasm.entity.TraitRecord;
 import com.poplar.germplasm.mapper.TraitRecordMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -55,6 +56,11 @@ public class DataInitializer implements ApplicationRunner {
         p1.setLocation("国家种质库");
         p1.setCollectDate(LocalDate.of(2020, 5, 1));
         p1.setDescription("对照亲本");
+        p1.setImageUrl("https://picsum.photos/seed/poplar-main-001/600/400");
+        p1.setColdResistance("较抗寒");
+        p1.setDiseaseResistance("抗病");
+        p1.setCrownWidth(new BigDecimal("8.5"));
+        p1.setVolume(new BigDecimal("0.1200"));
         germplasmMapper.insert(p1);
 
         Germplasm p2 = new Germplasm();
@@ -66,6 +72,12 @@ public class DataInitializer implements ApplicationRunner {
         p2.setOrigin("山东冠县");
         p2.setLocation("国家种质库");
         p2.setCollectDate(LocalDate.of(2020, 5, 2));
+        p2.setDescription("对照亲本");
+        p2.setImageUrl("https://picsum.photos/seed/poplar-main-002/600/400");
+        p2.setColdResistance("抗寒");
+        p2.setDiseaseResistance("中抗");
+        p2.setCrownWidth(new BigDecimal("7.8"));
+        p2.setVolume(new BigDecimal("0.0950"));
         germplasmMapper.insert(p2);
 
         Germplasm hybrid = new Germplasm();
@@ -81,14 +93,20 @@ public class DataInitializer implements ApplicationRunner {
         hybrid.setMotherId(p2.getId());
         hybrid.setHybridCombination("毛白杨×银灰杨");
         hybrid.setDescription("试验示范材料");
+        hybrid.setImageUrl("https://picsum.photos/seed/poplar-main-101/600/400");
+        hybrid.setColdResistance("较抗寒");
+        hybrid.setDiseaseResistance("抗病");
+        hybrid.setCrownWidth(new BigDecimal("9.2"));
+        hybrid.setVolume(new BigDecimal("0.1550"));
         germplasmMapper.insert(hybrid);
 
         insertTag("白杨派", "TAXONOMY");
+        insertTag("黑杨派", "TAXONOMY");
         insertTag("山东冠县", "GEO");
         insertTag("速生", "TRAIT");
         insertTag("杂交组合F1", "RELATION");
 
-        bindIfExists(hybrid.getId(), "白杨派", "TAXONOMY");
+        bindIfExists(hybrid.getId(), "黑杨派", "TAXONOMY");
         bindIfExists(p1.getId(), "山东冠县", "GEO");
         bindIfExists(hybrid.getId(), "速生", "TRAIT");
 
@@ -115,6 +133,16 @@ public class DataInitializer implements ApplicationRunner {
         t3.setTraitValue(new BigDecimal("14.2"));
         t3.setTraitUnit("cm");
         traitRecordMapper.insert(t3);
+
+        for (String type : List.of("CROWN", "VOLUME")) {
+            TraitRecord tr = new TraitRecord();
+            tr.setGermplasmId(hybrid.getId());
+            tr.setObservationYear(2023);
+            tr.setTraitType(type);
+            tr.setTraitValue(type.equals("CROWN") ? new BigDecimal("7.2") : new BigDecimal("0.22"));
+            tr.setTraitUnit(type.equals("CROWN") ? "m" : "m3");
+            traitRecordMapper.insert(tr);
+        }
     }
 
     private void insertTag(String name, String dim) {
